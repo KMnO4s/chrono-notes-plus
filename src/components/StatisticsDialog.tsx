@@ -1,4 +1,5 @@
-import { ChronometerData, Session } from "./Chronometer";
+import { ChronometerData } from "./Chronometer";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -15,9 +16,11 @@ interface StatisticsDialogProps {
   chronometer: ChronometerData;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  readOnlyMode?: boolean;
+  onSessionAverageExclusion: (sessionId: string, excluded: boolean) => void;
 }
 
-export const StatisticsDialog = ({ chronometer, open, onOpenChange }: StatisticsDialogProps) => {
+export const StatisticsDialog = ({ chronometer, open, onOpenChange, readOnlyMode, onSessionAverageExclusion }: StatisticsDialogProps) => {
   const { t, language, locale } = useLanguage();
   const stats = chronometer.stats;
   
@@ -27,6 +30,7 @@ export const StatisticsDialog = ({ chronometer, open, onOpenChange }: Statistics
 
   const groupedSessions = groupSessionsByDate(stats.sessions, language);
   const avgSession = calculateAverageSession(stats.sessions);
+  const includedCount = stats.sessions.filter(s => s.excludedFromAverage !== true).length;
   const longestSession = stats.sessions.length > 0 
     ? Math.max(...stats.sessions.map(s => s.duration))
     : 0;
@@ -65,7 +69,14 @@ export const StatisticsDialog = ({ chronometer, open, onOpenChange }: Statistics
             
             <div className="p-3 sm:p-4 rounded-lg bg-muted/50">
               <div className="text-xs sm:text-sm text-muted-foreground mb-1">{t("Average")}</div>
-              <div className="text-xl sm:text-2xl font-bold">{formatTime(avgSession)}</div>
+              <div className={includedCount > 0 ? "text-xl sm:text-2xl font-bold" : "text-sm font-medium"}>
+                {includedCount > 0 ? formatTime(avgSession) : t("No sessions included")}
+              </div>
+              {includedCount > 0 && (
+                <div className="text-xs text-muted-foreground mt-1">
+                  {includedCount === 1 ? t("1 session included") : t("{number} sessions included", { number: includedCount })}
+                </div>
+              )}
             </div>
             
             <div className="p-3 sm:p-4 rounded-lg bg-muted/50">
@@ -117,6 +128,7 @@ export const StatisticsDialog = ({ chronometer, open, onOpenChange }: Statistics
                             .map((session) => (
                               <div 
                                 key={session.id} 
+                                 data-testid={`session-${session.id}`}
                                 className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors"
                               >
                                 <div className="flex-1 min-w-0">
@@ -126,9 +138,24 @@ export const StatisticsDialog = ({ chronometer, open, onOpenChange }: Statistics
                                   <div className="text-xs sm:text-sm text-muted-foreground truncate">
                                     {new Date(session.startTime).toLocaleTimeString(locale)} - {new Date(session.endTime).toLocaleTimeString(locale)}
                                   </div>
+                                  {session.excludedFromAverage === true && (
+                                    <div className="text-xs text-muted-foreground mt-1">{t("Excluded from average")}</div>
+                                  )}
                                 </div>
-                                <div className="text-xs text-muted-foreground sm:text-right whitespace-nowrap">
-                                  {formatRelativeTime(session.completedAt, language)}
+                                <div className="space-y-2 sm:text-right">
+                                  <div className="text-xs text-muted-foreground whitespace-nowrap">
+                                    {formatRelativeTime(session.completedAt, language)}
+                                  </div>
+                                  <label className="flex items-center gap-2 text-xs sm:justify-end">
+                                    <Checkbox
+                                      checked={session.excludedFromAverage === true}
+                                      disabled={readOnlyMode}
+                                      onCheckedChange={checked => {
+                                        if (!readOnlyMode) onSessionAverageExclusion(session.id, checked === true);
+                                      }}
+                                    />
+                                    {t("Ignore for average")}
+                                  </label>
                                 </div>
                               </div>
                             ))}

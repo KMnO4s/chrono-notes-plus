@@ -28,6 +28,7 @@ export interface Session {
   endTime: number;
   duration: number;
   completedAt: number;
+  excludedFromAverage?: boolean;
 }
 
 export interface ChronometerData {
@@ -63,6 +64,7 @@ interface ChronometerProps {
   chronometer: ChronometerData;
   onUpdate: (id: string, updates: Partial<ChronometerData>) => void;
   onDelete: (id: string) => void;
+  onSessionAverageExclusion: (id: string, sessionId: string, excluded: boolean) => void;
   totalCount: number;
   onMoveUp?: () => void;
   onMoveDown?: () => void;
@@ -76,7 +78,7 @@ interface ChronometerProps {
 }
 
 
-export const Chronometer = ({ chronometer, onUpdate, onDelete, totalCount, onMoveUp, onMoveDown, onReorder, hideStatistics, skipResetConfirmation, expandAllStats, readOnlyMode, hideStatisticsButtons, hideEditButtons }: ChronometerProps) => {
+export const Chronometer = ({ chronometer, onUpdate, onDelete, onSessionAverageExclusion, totalCount, onMoveUp, onMoveDown, onReorder, hideStatistics, skipResetConfirmation, expandAllStats, readOnlyMode, hideStatisticsButtons, hideEditButtons }: ChronometerProps) => {
   const { t, language, colon } = useLanguage();
   const [displayTime, setDisplayTime] = useState(chronometer.elapsedTime);
   const [isEditingName, setIsEditingName] = useState(false);
@@ -649,6 +651,8 @@ export const Chronometer = ({ chronometer, onUpdate, onDelete, totalCount, onMov
               chronometer={chronometer}
               open={showStatsDialog}
               onOpenChange={setShowStatsDialog}
+              readOnlyMode={readOnlyMode}
+              onSessionAverageExclusion={(sessionId, excluded) => onSessionAverageExclusion(chronometer.id, sessionId, excluded)}
             />
           </>
         )}

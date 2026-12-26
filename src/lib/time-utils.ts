@@ -1,4 +1,4 @@
-import type { Session } from "@/components/Chronometer";
+import type { ChronometerData, Session } from "@/components/Chronometer";
 
 import { Language, createTranslator, languageLocale } from "./i18n";
 
@@ -19,9 +19,23 @@ export function formatRelativeTime(timestamp: number, language: Language = "en")
 }
 
 export function calculateAverageSession(sessions: Session[]): number {
-  if (sessions.length === 0) return 0;
-  const total = sessions.reduce((sum, s) => sum + s.duration, 0);
-  return total / sessions.length;
+  const included = sessions.filter(s => s.excludedFromAverage !== true);
+  if (included.length === 0) return 0;
+  const total = included.reduce((sum, s) => sum + s.duration, 0);
+  return total / included.length;
+}
+
+export function setSessionAverageExclusion(chronometer: ChronometerData, sessionId: string, excluded: boolean): ChronometerData {
+  if (!chronometer.stats) return chronometer;
+  return {
+    ...chronometer,
+    stats: {
+      ...chronometer.stats,
+      sessions: chronometer.stats.sessions.map(session => session.id === sessionId
+        ? { ...session, excludedFromAverage: excluded }
+        : session),
+    },
+  };
 }
 
 export function groupSessionsByDate(sessions: Session[], _language: Language = "en"): Record<string, Session[]> {

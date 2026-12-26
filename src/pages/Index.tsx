@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useSNThemeSync } from "@/hooks/use-sn-theme";
 import snApi from "sn-extension-api";
-import { formatTime, calculateAverageSession } from "@/lib/time-utils";
+import { formatTime, calculateAverageSession, setSessionAverageExclusion } from "@/lib/time-utils";
 
 import { Language, LanguageContext, createTranslator, normalizeLanguage, DEFAULT_LANGUAGE, languageLocale, notePreview } from "@/lib/i18n";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -454,7 +454,8 @@ const Index = () => {
       c.color || 'blue',
       formatTime(c.stats?.totalTime || 0),
       c.stats?.sessionCount || 0,
-      formatTime(calculateAverageSession(c.stats?.sessions || [])),
+      c.stats?.sessions.length > 0 && c.stats.sessions.every(s => s.excludedFromAverage === true)
+        ? "" : formatTime(calculateAverageSession(c.stats?.sessions || [])),
       c.stats?.lastUsed ? new Date(c.stats.lastUsed).toLocaleString(locale) : t("Never")
     ]);
     
@@ -637,6 +638,11 @@ const Index = () => {
                 chronometer={chronometer}
                 onUpdate={updateChronometer}
                 onDelete={deleteChronometer}
+                onSessionAverageExclusion={(id, sessionId, excluded) => {
+                  if (settings.readOnlyMode) return;
+                  setChronometers(previous => previous.map(c => c.id === id
+                    ? setSessionAverageExclusion(c, sessionId, excluded) : c));
+                }}
                 totalCount={chronometers.length}
                 onMoveUp={() => moveChronometer(chronometer.id, 'up')}
                 onMoveDown={() => moveChronometer(chronometer.id, 'down')}
